@@ -48,7 +48,7 @@ gem 'dotenv-rails'
 #gem 'openai'
 # Gemfile
 gem 'ruby-openai', '~> 8.1'
-gem 'pinecone', '~> 1.0.1'
+gem 'pinecone', '~> 1.1.0'
 gem 'redis'
 
 #gem "openai", "~> 0.6.0"
