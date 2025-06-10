@@ -1,0 +1,663 @@
+<!-- app/views/chat/index.html.erb - FIXED VERSION -->
+<div class="chat-container" data-controller="chat">
+  <div class="chat-header">
+    <h1>Philippine Legal Assistant</h1>
+    <p>Ask questions about Philippine laws, executive orders, and regulations</p>
+    <div class="header-controls">
+      <button class="filter-btn" data-action="click->chat#toggleFilters">📁 Filters</button>
+      <button class="clear-btn" data-action="click->chat#clearHistory">Clear History</button>
+    </div>
+  </div>
+
+  <!-- Document Filters Panel -->
+  <div class="filters-panel hidden" data-chat-target="filtersPanel">
+    <div class="filters-content">
+      <h3>Filter Documents</h3>
+      <div class="filter-row">
+        <label>Document Type:</label>
+        <select data-chat-target="typeFilter">
+          <option value="">All Types</option>
+          <option value="Republic Act">Republic Acts</option>
+          <option value="Commonwealth Act">Commonwealth Acts</option>
+          <option value="Executive Order">Executive Orders</option>
+          <option value="Administrative Order">Administrative Orders</option>
+          <option value="Batas Pambansa">Batas Pambansa</option>
+        </select>
+      </div>
+      <div class="filter-row">
+        <label>Date Range:</label>
+        <select data-chat-target="dateFilter">
+          <option value="">All Dates</option>
+          <option value="2020-2025">2020-2025</option>
+          <option value="2010-2019">2010-2019</option>
+          <option value="2000-2009">2000-2009</option>
+          <option value="1990-1999">1990-1999</option>
+          <option value="1980-1989">1980-1989</option>
+          <option value="1970-1979">1970-1979</option>
+          <option value="1960-1969">1960-1969</option>
+          <option value="1950-1959">1950-1959</option>
+          <option value="1940-1949">1940-1949</option>
+          <option value="1930-1939">1930-1939</option>
+        </select>
+      </div>
+      <div class="filter-row">
+        <label>Category:</label>
+        <select data-chat-target="categoryFilter">
+          <option value="">All Categories</option>
+          <option value="banking finance">Banking & Finance</option>
+          <option value="taxation">Taxation</option>
+          <option value="health public welfare">Health & Public Welfare</option>
+          <option value="education">Education</option>
+          <option value="labor employment">Labor & Employment</option>
+          <option value="civil rights constitutional">Civil Rights & Constitutional</option>
+          <option value="criminal law">Criminal Law</option>
+          <option value="corporate business">Corporate & Business</option>
+          <option value="government administration">Government & Administration</option>
+        </select>
+      </div>
+      <div class="filter-actions">
+        <button class="apply-filters-btn" data-action="click->chat#applyFilters">Apply Filters</button>
+        <button class="clear-filters-btn" data-action="click->chat#clearFilters">Clear All</button>
+      </div>
+    </div>
+  </div>
+  
+  <div class="chat-messages" data-chat-target="messages">
+    <div class="welcome-message">
+      <div class="message assistant-message">
+        <div class="message-content">
+          <p>Hello! I'm your Philippine Legal Assistant. I can help you with:</p>
+          <ul>
+            <li><strong>Summaries:</strong> "Summarize Republic Act 4375" or "What is the 1935 Constitution about?"</li>
+            <li><strong>Specific Information:</strong> "What are the penalties in RA 4375?" or "Show me Article III of the Constitution"</li>
+            <li><strong>Comparisons:</strong> "Compare Executive Order 112 with other executive orders"</li>
+            <li><strong>Explanations:</strong> "Explain the provisions of this law"</li>
+          </ul>
+          <p>💡 <strong>Tips:</strong></p>
+          <ul>
+            <li>Use the filters above to narrow down document types and dates</li>
+            <li>Click on source documents to view their full content</li>
+            <li>Try category-based searches like "banking laws" or "taxation rules"</li>
+          </ul>
+          <p>What would you like to know?</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  
+  <div class="chat-input-container">
+    <form data-action="submit->chat#sendMessage" data-chat-target="form">
+      <div class="input-group">
+        <input 
+          type="text" 
+          data-chat-target="input" 
+          placeholder="Ask about Philippine laws, executive orders, etc..."
+          autocomplete="off"
+          required
+        >
+        <button type="submit" data-chat-target="submitBtn">
+          <span data-chat-target="submitText">Send</span>
+          <span data-chat-target="loadingSpinner" class="spinner hidden">⏳</span>
+        </button>
+      </div>
+    </form>
+  </div>
+  
+  <div class="chat-footer">
+    <small>Responses are based on Philippine legal documents in our database. Click sources to view full documents.</small>
+  </div>
+</div>
+
+<!-- FIXED Modal with All Required Targets -->
+<div class="modal-overlay hidden" data-chat-target="modalOverlay">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h3 data-chat-target="modalTitle">Document Details</h3>
+      <button class="modal-close-btn" onclick="document.querySelector('.modal-overlay').classList.add('hidden')">&times;</button>
+    </div>
+    <div class="modal-body" data-chat-target="modalBody">
+      <div class="document-meta">
+        <div class="document-reference" data-chat-target="documentReference">Loading...</div>
+        <div class="document-date" data-chat-target="documentDate">Loading...</div>
+        <div class="document-score" data-chat-target="documentScore">Relevance: Loading...</div>
+      </div>
+      <div class="document-content" data-chat-target="documentContent">
+        <div class="loading-indicator">
+          <div class="loading-spinner"></div>
+          <p>Loading document content...</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+.chat-container {
+  max-width: 900px;
+  margin: 0 auto;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: #f8f9fa;
+}
+
+.chat-header {
+  background: #2c3e50;
+  color: white;
+  padding: 1rem;
+  text-align: center;
+  position: relative;
+}
+
+.chat-header h1 {
+  margin: 0 0 0.5rem 0;
+  font-size: 1.5rem;
+}
+
+.chat-header p {
+  margin: 0 0 1rem 0;
+  opacity: 0.8;
+  font-size: 0.9rem;
+}
+
+.header-controls {
+  display: flex;
+  gap: 0.5rem;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.filter-btn, .clear-btn {
+  background: rgba(255,255,255,0.2);
+  border: 1px solid rgba(255,255,255,0.3);
+  color: white;
+  padding: 0.5rem 1rem;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 0.8rem;
+  transition: background 0.2s;
+}
+
+.filter-btn:hover, .clear-btn:hover {
+  background: rgba(255,255,255,0.3);
+}
+
+/* Filters Panel */
+.filters-panel {
+  background: #34495e;
+  color: white;
+  padding: 1rem;
+  border-bottom: 1px solid #2c3e50;
+}
+
+.filters-content h3 {
+  margin: 0 0 1rem 0;
+  font-size: 1.1rem;
+}
+
+.filter-row {
+  display: flex;
+  align-items: center;
+  margin-bottom: 0.75rem;
+  gap: 1rem;
+}
+
+.filter-row label {
+  min-width: 100px;
+  font-size: 0.9rem;
+}
+
+.filter-row select {
+  flex: 1;
+  padding: 0.5rem;
+  border-radius: 4px;
+  border: 1px solid #bdc3c7;
+  font-size: 0.9rem;
+}
+
+.filter-actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.apply-filters-btn, .clear-filters-btn {
+  padding: 0.5rem 1rem;
+  border-radius: 4px;
+  border: none;
+  cursor: pointer;
+  font-size: 0.9rem;
+  transition: background 0.2s;
+}
+
+.apply-filters-btn {
+  background: #27ae60;
+  color: white;
+}
+
+.apply-filters-btn:hover {
+  background: #229954;
+}
+
+.clear-filters-btn {
+  background: #95a5a6;
+  color: white;
+}
+
+.clear-filters-btn:hover {
+  background: #7f8c8d;
+}
+
+.chat-messages {
+  flex: 1;
+  overflow-y: auto;
+  padding: 1rem;
+  background: white;
+}
+
+.message {
+  margin-bottom: 1rem;
+  max-width: 80%;
+}
+
+.user-message {
+  margin-left: auto;
+}
+
+.assistant-message {
+  margin-right: auto;
+}
+
+.message-content {
+  padding: 1rem;
+  border-radius: 12px;
+  line-height: 1.5;
+}
+
+.user-message .message-content {
+  background: #007bff;
+  color: white;
+}
+
+.assistant-message .message-content {
+  background: #e9ecef;
+  color: #333;
+}
+
+.message-sources {
+  margin-top: 0.5rem;
+  padding: 0.5rem;
+  background: #f8f9fa;
+  border-radius: 8px;
+  font-size: 0.8rem;
+  border: 1px solid #dee2e6;
+}
+
+.message-sources h4 {
+  margin: 0 0 0.5rem 0;
+  color: #495057;
+  font-size: 0.9rem;
+}
+
+.source-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding: 0.5rem;
+  margin: 0.25rem 0;
+  background: white;
+  border-radius: 6px;
+  border: 1px solid #dee2e6;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.source-item:hover {
+  background: #e3f2fd;
+  border-color: #007bff;
+  transform: translateY(-1px);
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.source-main {
+  flex: 1;
+}
+
+.source-ref {
+  font-weight: bold;
+  color: #007bff;
+  margin-bottom: 0.25rem;
+}
+
+.source-preview {
+  font-size: 0.75rem;
+  color: #6c757d;
+  line-height: 1.3;
+  margin-bottom: 0.25rem;
+}
+
+.source-meta {
+  text-align: right;
+  font-size: 0.7rem;
+  color: #6c757d;
+}
+
+.source-date {
+  margin-bottom: 0.25rem;
+}
+
+.source-score {
+  color: #28a745;
+  font-weight: bold;
+}
+
+.chat-input-container {
+  padding: 1rem;
+  background: white;
+  border-top: 1px solid #dee2e6;
+}
+
+.input-group {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.input-group input {
+  flex: 1;
+  padding: 0.75rem;
+  border: 1px solid #ced4da;
+  border-radius: 8px;
+  font-size: 1rem;
+}
+
+.input-group input:focus {
+  outline: none;
+  border-color: #007bff;
+  box-shadow: 0 0 0 2px rgba(0,123,255,0.25);
+}
+
+.input-group button {
+  padding: 0.75rem 1.5rem;
+  background: #007bff;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 1rem;
+  min-width: 80px;
+}
+
+.input-group button:hover:not(:disabled) {
+  background: #0056b3;
+}
+
+.input-group button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.chat-footer {
+  padding: 0.5rem;
+  text-align: center;
+  background: #f8f9fa;
+  border-top: 1px solid #dee2e6;
+}
+
+.welcome-message ul {
+  margin: 0.5rem 0;
+  padding-left: 1.5rem;
+}
+
+.welcome-message li {
+  margin: 0.25rem 0;
+}
+
+.hidden {
+  display: none;
+}
+
+.spinner {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+.error-message {
+  color: #dc3545;
+  background: #f8d7da;
+  border: 1px solid #f5c6cb;
+  padding: 0.75rem;
+  border-radius: 8px;
+  margin: 0.5rem 0;
+}
+
+/* Enhanced Modal Styles */
+.modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0,0,0,0.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  padding: 1rem;
+  backdrop-filter: blur(2px);
+}
+
+.modal-content {
+  background: white;
+  border-radius: 12px;
+  width: 100%;
+  max-width: 900px;
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+  animation: modalSlideIn 0.3s ease-out;
+}
+
+@keyframes modalSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(-20px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1rem 1.5rem;
+  border-bottom: 1px solid #dee2e6;
+  background: #f8f9fa;
+  border-radius: 12px 12px 0 0;
+}
+
+.modal-header h3 {
+  margin: 0;
+  color: #2c3e50;
+  font-size: 1.2rem;
+}
+
+.modal-actions {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.modal-action-btn {
+  background: none;
+  border: 1px solid #dee2e6;
+  padding: 0.5rem;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 1rem;
+  transition: all 0.2s;
+}
+
+.modal-action-btn:hover {
+  background: #e9ecef;
+  border-color: #007bff;
+}
+
+.modal-close {
+  background: none;
+  border: none;
+  font-size: 1.5rem;
+  cursor: pointer;
+  color: #6c757d;
+  padding: 0.25rem 0.5rem;
+  border-radius: 6px;
+  transition: all 0.2s;
+}
+
+.modal-close:hover {
+  background: #dc3545;
+  color: white;
+}
+
+.modal-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 1.5rem;
+}
+
+.document-meta {
+  margin-bottom: 1.5rem;
+  padding: 1rem;
+  background: #f8f9fa;
+  border-radius: 8px;
+  border-left: 4px solid #007bff;
+}
+
+.document-reference {
+  font-size: 1.3rem;
+  font-weight: bold;
+  color: #2c3e50;
+  margin-bottom: 0.5rem;
+}
+
+.document-date {
+  color: #6c757d;
+  font-size: 0.9rem;
+  margin-bottom: 0.25rem;
+}
+
+.document-score {
+  color: #28a745;
+  font-size: 0.8rem;
+  font-weight: bold;
+}
+
+.document-content {
+  line-height: 1.6;
+  color: #333;
+  white-space: pre-wrap;
+  font-family: 'Georgia', serif;
+  font-size: 1rem;
+}
+
+.loading-indicator {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 2rem;
+}
+
+.loading-spinner {
+  width: 40px;
+  height: 40px;
+  border: 4px solid #f3f3f3;
+  border-top: 4px solid #007bff;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+  margin-bottom: 1rem;
+}
+
+/* Responsive design */
+@media (max-width: 768px) {
+  .chat-container {
+    height: 100vh;
+  }
+  
+  .message {
+    max-width: 95%;
+  }
+  
+  .chat-header h1 {
+    font-size: 1.2rem;
+  }
+  
+  .header-controls {
+    flex-direction: column;
+    align-items: center;
+  }
+  
+  .filter-row {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  
+  .filter-row label {
+    min-width: auto;
+    margin-bottom: 0.25rem;
+  }
+  
+  .filter-row select {
+    width: 100%;
+  }
+  
+  .modal-content {
+    margin: 0.5rem;
+    max-height: 95vh;
+  }
+  
+  .source-item {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  
+  .source-meta {
+    text-align: left;
+    margin-top: 0.5rem;
+  }
+  
+  .modal-actions {
+    flex-wrap: wrap;
+  }
+}
+
+.modal-close-btn {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  background: #dc3545;
+  color: white;
+  border: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-size: 1.2rem;
+  font-weight: bold;
+  z-index: 1001;
+}
+
+.modal-close-btn:hover {
+  background: #c82333;
+  transform: scale(1.1);
+}
+</style>
